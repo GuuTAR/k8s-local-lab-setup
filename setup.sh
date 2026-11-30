@@ -128,4 +128,33 @@ helm upgrade --install nginx-ingress \
   --wait \
   --timeout 5m
 
+# Install Kubernetes Dashboard (Headlamp) if selected.
+HEADLAMP_VALUES="$SCRIPT_DIR/configuration/helm/headlamp/values.yaml"
+
+if [[ "$INSTALL_HEADLAMP" == "yes" ]]; then
+  echo
+  echo "(3/7) Creating namespace 'headlamp'..."
+  kubectl --context "$KUBE_CONTEXT" create namespace headlamp \
+    --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
+
+  echo
+  echo "(3/7) Installing Headlamp..."
+  helm upgrade --install headlamp headlamp \
+    --repo https://kubernetes-sigs.github.io/headlamp/ \
+    --kube-context "$KUBE_CONTEXT" \
+    --namespace headlamp \
+    --version 0.46.0 \
+    --values "$HEADLAMP_VALUES" \
+    --wait \
+    --timeout 5m
+
+  echo
+  echo "(3/7) Headlamp is available at: http://headlamp.localhost:30080"
+  echo "      Generate a login token with:"
+  echo "      kubectl --context $KUBE_CONTEXT -n headlamp create token headlamp"
+else
+  echo
+  echo "(3/7) Skipping Headlamp."
+fi
+
 echo "Kubernetes Cluster setup successfully!"
