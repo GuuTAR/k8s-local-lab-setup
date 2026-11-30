@@ -1,0 +1,26 @@
+replicaCount: 1
+
+# Service account bound to cluster-admin; used to generate the login token.
+serviceAccount:
+  create: true
+  name: headlamp
+
+clusterRoleBinding:
+  create: true
+  clusterRoleName: cluster-admin
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Expose Headlamp through the NGINX Ingress Controller.
+# *.localhost resolves to 127.0.0.1 in most browsers, so this is reachable at
+# http://headlamp.localhost:30080 without editing /etc/hosts.
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts:
+    - host: headlamp.localhost
+      paths:
+        - path: /
+          type: Prefix
