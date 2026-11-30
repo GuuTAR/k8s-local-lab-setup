@@ -100,3 +100,32 @@ else
 fi
 
 kubectl cluster-info --context "kind-$CLUSTER_NAME" 2>/dev/null || true
+
+# Install NGINX Ingress Controller.
+KUBE_CONTEXT="kind-$CLUSTER_NAME"
+NGINX_INGRESS_VALUES="$SCRIPT_DIR/configuration/helm/nginx-ingress/values.yaml"
+
+for cmd in kubectl helm; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Error: '$cmd' is not installed or not in PATH." >&2
+    exit 1
+  fi
+done
+
+echo
+echo "(2/7) Creating namespace 'nginx-ingress'..."
+kubectl --context "$KUBE_CONTEXT" create namespace nginx-ingress \
+  --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
+
+echo
+echo "(2/7) Installing NGINX Ingress Controller..."
+helm upgrade --install nginx-ingress \
+  oci://ghcr.io/nginx/charts/nginx-ingress \
+  --kube-context "$KUBE_CONTEXT" \
+  --namespace nginx-ingress \
+  --version 2.9.1 \
+  --values "$NGINX_INGRESS_VALUES" \
+  --wait \
+  --timeout 5m
+
+echo "Kubernetes Cluster setup successfully!"

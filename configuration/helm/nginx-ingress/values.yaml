@@ -1,0 +1,34 @@
+controller:
+  replicaCount: 1
+
+  ingressClass:
+    name: nginx
+    create: true
+    setAsDefaultIngress: false
+
+  service:
+    create: true
+    type: NodePort
+
+    # kind maps traffic to the control-plane node.
+    # Cluster policy allows forwarding to a controller
+    # Pod running on another node.
+    externalTrafficPolicy: Cluster
+
+  httpPort:
+    enable: true
+    port: 80
+    targetPort: 80
+    nodePort: 30080
+
+  httpsPort:
+    enable: true
+    port: 443
+    targetPort: 443
+    nodePort: 30443
+
+  enableCustomResources: true
+
+  nginxStatus:
+    enable: true
+    port: 8080
