@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Interactive setup for the k8s local lab.
+# Phase 1: show info and collect the user's choices.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+KIND_CONFIG_TEMPLATE="$SCRIPT_DIR/configuration/kind/kind-config.yaml"
+KIND_CONFIG="$SCRIPT_DIR/generated/kind-config.yaml"
+
+print_info() {
+  cat <<'EOF'
+==============================================
+  k8s-local-lab-setup
+==============================================
+This script sets up a local Kubernetes cluster with kind.
+
+Always installed:
+  - kind cluster (1 control plane + 2 workers, see kind-config.yaml)
+  - Kubernetes Ingress
+
+Optional components (you will be asked):
+  - Kubernetes Dashboard (Headlamp)
+  - HashiCorp Vault (Secret Management)
+  - Argo CD
+  - Prometheus
+  - Grafana
+
+Requirements: Linux (Ubuntu), Docker
+==============================================
+
+EOF
+}
+
+# ask_yes_no "Question" -> echoes "yes" or "no" (default: yes)
+ask_yes_no() {
+  local answer
+  while true; do
+    read -r -p "$1 [Y/n]: " answer
+    case "${answer,,}" in
+      ""|y|yes) echo "yes"; return ;;
+      n|no)     echo "no";  return ;;
+      *)        echo "Please answer y or n." >&2 ;;
+    esac
+  done
+}
+
+print_info
+
+while true; do
+  read -r -p "1. Cluster name [local-lab]: " CLUSTER_NAME
+  CLUSTER_NAME="${CLUSTER_NAME:-local-lab}"
+  # kind cluster names: lowercase letters, digits, '-' and '.'
+  if [[ "$CLUSTER_NAME" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]]; then
+    break
+  fi
+  echo "Invalid name. Use lowercase letters, digits, '-' or '.' (must start and end with a letter or digit)." >&2
+done
+
+INSTALL_HEADLAMP=$(ask_yes_no "2. Want to install Kubernetes Dashboard (Headlamp)?")
+INSTALL_VAULT=$(ask_yes_no "3. Want to install Vault (Secret Management)?")
+INSTALL_ARGOCD=$(ask_yes_no "4. Want to install Argo CD?")
+INSTALL_PROMETHEUS=$(ask_yes_no "5. Want to install Prometheus?")
+INSTALL_GRAFANA=$(ask_yes_no "6. Want to install Grafana?")
+
+cat <<EOF
+
+==============================================
+  Your selections
+==============================================
+Cluster name                      : $CLUSTER_NAME
+Kubernetes Dashboard (Headlamp)   : $INSTALL_HEADLAMP
+Vault (Secret Management)         : $INSTALL_VAULT
+Argo CD                           : $INSTALL_ARGOCD
+Prometheus                        : $INSTALL_PROMETHEUS
+Grafana                           : $INSTALL_GRAFANA
+==============================================
+EOF
+
+# Render kind config from the template with the chosen cluster name.
+# The template stays unchanged; the result goes to generated/kind-config.yaml.
+mkdir -p "$(dirname "$KIND_CONFIG")"
+sed "s/^name:.*/name: ${CLUSTER_NAME}/" "$KIND_CONFIG_TEMPLATE" > "$KIND_CONFIG"
+echo
+echo "(0/7) kind config written to: $KIND_CONFIG"
+
+# Create the kind cluster from the generated config.
+for cmd in docker kind; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "(0/7) Error: '$cmd' is not installed or not in PATH." >&2
+    exit 1
+  fi
+done
+
+if kind get clusters 2>/dev/null | grep -qx "$CLUSTER_NAME"; then
+  echo "(1/7) Cluster '$CLUSTER_NAME' already exists, skipping creation."
+else
+  echo
+  echo "(1/7) Creating kind cluster '$CLUSTER_NAME'..."
+  kind create cluster --config "$KIND_CONFIG" --wait 5m
+fi
+
+kubectl cluster-info --context "kind-$CLUSTER_NAME" 2>/dev/null || true
