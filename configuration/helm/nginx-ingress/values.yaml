@@ -15,17 +15,18 @@ controller:
     # Pod running on another node.
     externalTrafficPolicy: Cluster
 
-  httpPort:
-    enable: true
-    port: 80
-    targetPort: 80
-    nodePort: 30080
+    # Fixed NodePorts so they match kind's extraPortMappings.
+    httpPort:
+      enable: true
+      port: 80
+      targetPort: 80
+      nodePort: 30080
 
-  httpsPort:
-    enable: true
-    port: 443
-    targetPort: 443
-    nodePort: 30443
+    httpsPort:
+      enable: true
+      port: 443
+      targetPort: 443
+      nodePort: 30443
 
   enableCustomResources: true
 
