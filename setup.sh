@@ -174,6 +174,9 @@ if [[ "$INSTALL_VAULT" == "yes" ]]; then
 
   # No --wait: the Vault pod only becomes Ready after it is initialized and
   # unsealed, which happens below.
+  # --force-conflicts: the agent injector writes its own caBundle into its
+  # webhook config, which conflicts with Helm's server-side apply on upgrade.
+  # The injector re-writes the caBundle right after.
   echo
   echo "(4/7) Installing Vault..."
   helm upgrade --install vault vault \
@@ -181,7 +184,8 @@ if [[ "$INSTALL_VAULT" == "yes" ]]; then
     --kube-context "$KUBE_CONTEXT" \
     --namespace vault \
     --version 0.35.0 \
-    --values "$VAULT_VALUES"
+    --values "$VAULT_VALUES" \
+    --force-conflicts
 
   echo
   echo "(4/7) Waiting for the Vault server to start..."
