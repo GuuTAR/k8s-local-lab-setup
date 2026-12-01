@@ -6,7 +6,6 @@ Guideline repository for setting personal kubernetes in personal server
 - Docker
 - kind and kubectl
 - Helm
-- Cloudflare Tunnel
 
 ## Features
 - Cluster with default `1 control plane node` and `2 worker nodes` (Customizable in `kind-config.yaml`)
