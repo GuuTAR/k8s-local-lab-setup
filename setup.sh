@@ -149,7 +149,7 @@ if [[ "$INSTALL_HEADLAMP" == "yes" ]]; then
     --timeout 5m
 
   echo
-  echo "(3/7) Headlamp is available at: http://headlamp.localhost:30080"
+  echo "(3/7) Headlamp is available at: http://headlamp.home.arpa:30080"
   echo "      Generate a login token with:"
   echo "      kubectl --context $KUBE_CONTEXT -n headlamp create token headlamp"
 else

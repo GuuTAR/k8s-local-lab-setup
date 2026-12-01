@@ -14,13 +14,13 @@ service:
   port: 80
 
 # Expose Headlamp through the NGINX Ingress Controller.
-# *.localhost resolves to 127.0.0.1 in most browsers, so this is reachable at
-# http://headlamp.localhost:30080 without editing /etc/hosts.
+# Reachable at http://headlamp.home.arpa:30080 once the name resolves to this
+# host (DNS record or an /etc/hosts entry).
 ingress:
   enabled: true
   ingressClassName: nginx
   hosts:
-    - host: headlamp.localhost
+    - host: headlamp.home.arpa
       paths:
         - path: /
           type: Prefix
