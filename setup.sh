@@ -253,4 +253,33 @@ else
   echo "(5/7) Skipping Argo CD."
 fi
 
+# Install Prometheus if selected.
+# Uses the shared 'monitoring' namespace (Grafana goes there too).
+PROMETHEUS_VALUES="$SCRIPT_DIR/configuration/helm/prometheus/values.yaml"
+
+if [[ "$INSTALL_PROMETHEUS" == "yes" ]]; then
+  echo
+  echo "(6/7) Creating namespace 'monitoring'..."
+  kubectl --context "$KUBE_CONTEXT" create namespace monitoring \
+    --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
+
+  echo
+  echo "(6/7) Installing Prometheus..."
+  helm upgrade --install prometheus prometheus \
+    --repo https://prometheus-community.github.io/helm-charts \
+    --kube-context "$KUBE_CONTEXT" \
+    --namespace monitoring \
+    --version 31.0.0 \
+    --values "$PROMETHEUS_VALUES" \
+    --wait \
+    --timeout 10m
+
+  echo
+  echo "(6/7) Prometheus is available at: http://prometheus.home.arpa:30080"
+  echo "      In-cluster URL (e.g. for Grafana): http://prometheus-server.monitoring.svc.cluster.local"
+else
+  echo
+  echo "(6/7) Skipping Prometheus."
+fi
+
 echo "Kubernetes Cluster setup successfully!"
