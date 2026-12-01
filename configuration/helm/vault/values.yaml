@@ -1,0 +1,32 @@
+# Single Vault server with file storage on a PersistentVolume.
+# Data survives pod restarts, but Vault starts sealed after every restart;
+# re-run setup.sh (or `vault operator unseal`) to unseal it.
+server:
+  standalone:
+    enabled: true
+  ha:
+    enabled: false
+
+  dataStorage:
+    enabled: true
+    size: 1Gi
+
+  # Expose Vault (UI + API) through the NGINX Ingress Controller.
+  # Reachable at http://vault.home.arpa:30080 once the name resolves to this
+  # host (DNS record or an /etc/hosts entry).
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    pathType: Prefix
+    activeService: false
+    hosts:
+      - host: vault.home.arpa
+        paths:
+          - /
+
+ui:
+  enabled: true
+
+# Agent injector: lets workloads get secrets via pod annotations.
+injector:
+  enabled: true
