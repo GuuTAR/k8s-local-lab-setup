@@ -1,0 +1,27 @@
+global:
+  # Used as the default hostname for the server ingress.
+  domain: argocd.home.arpa
+
+configs:
+  params:
+    # Serve the UI over plain HTTP; TLS is not terminated inside the cluster
+    # (later handled by Cloudflare Tunnel). Avoids redirect loops behind nginx.
+    server.insecure: true
+
+# Keep the lab lightweight: no HA, no Dex SSO.
+dex:
+  enabled: false
+
+server:
+  replicas: 1
+
+  # Expose Argo CD through the NGINX Ingress Controller.
+  # Reachable at http://argocd.home.arpa:30080 once the name resolves to this
+  # host (DNS record or an /etc/hosts entry).
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.home.arpa
+    path: /
+    pathType: Prefix
+    tls: false

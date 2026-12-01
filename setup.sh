@@ -149,12 +149,42 @@ if [[ "$INSTALL_HEADLAMP" == "yes" ]]; then
     --timeout 5m
 
   echo
-  echo "(3/7) Headlamp is available at: http://headlamp.localhost:30080"
+  echo "(3/7) Headlamp is available at: http://headlamp.home.arpa:30080"
   echo "      Generate a login token with:"
   echo "      kubectl --context $KUBE_CONTEXT -n headlamp create token headlamp"
 else
   echo
   echo "(3/7) Skipping Headlamp."
+fi
+
+# Install Argo CD if selected.
+ARGOCD_VALUES="$SCRIPT_DIR/configuration/helm/argocd/values.yaml"
+
+if [[ "$INSTALL_ARGOCD" == "yes" ]]; then
+  echo
+  echo "(5/7) Creating namespace 'argocd'..."
+  kubectl --context "$KUBE_CONTEXT" create namespace argocd \
+    --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
+
+  echo
+  echo "(5/7) Installing Argo CD..."
+  helm upgrade --install argocd argo-cd \
+    --repo https://argoproj.github.io/argo-helm \
+    --kube-context "$KUBE_CONTEXT" \
+    --namespace argocd \
+    --version 10.20.2 \
+    --values "$ARGOCD_VALUES" \
+    --wait \
+    --timeout 10m
+
+  echo
+  echo "(5/7) Argo CD is available at: http://argocd.home.arpa:30080"
+  echo "      Username: admin"
+  echo "      Get the initial password with:"
+  echo "      kubectl --context $KUBE_CONTEXT -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo"
+else
+  echo
+  echo "(5/7) Skipping Argo CD."
 fi
 
 echo "Kubernetes Cluster setup successfully!"
