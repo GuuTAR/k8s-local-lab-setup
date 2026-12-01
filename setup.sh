@@ -157,6 +157,72 @@ else
   echo "(3/7) Skipping Headlamp."
 fi
 
+# Install HashiCorp Vault if selected.
+VAULT_VALUES="$SCRIPT_DIR/configuration/helm/vault/values.yaml"
+# Unseal key + root token. Keep this file private; output/ is git-ignored.
+VAULT_INIT_FILE="$SCRIPT_DIR/output/vault-output.txt"
+
+vault_exec() {
+  kubectl --context "$KUBE_CONTEXT" -n vault exec vault-0 -- vault "$@"
+}
+
+if [[ "$INSTALL_VAULT" == "yes" ]]; then
+  echo
+  echo "(4/7) Creating namespace 'vault'..."
+  kubectl --context "$KUBE_CONTEXT" create namespace vault \
+    --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
+
+  # No --wait: the Vault pod only becomes Ready after it is initialized and
+  # unsealed, which happens below.
+  echo
+  echo "(4/7) Installing Vault..."
+  helm upgrade --install vault vault \
+    --repo https://helm.releases.hashicorp.com \
+    --kube-context "$KUBE_CONTEXT" \
+    --namespace vault \
+    --version 0.35.0 \
+    --values "$VAULT_VALUES"
+
+  echo
+  echo "(4/7) Waiting for the Vault server to start..."
+  for _ in $(seq 1 60); do
+    if vault_exec status >/dev/null 2>&1 || [[ $? -eq 2 ]]; then
+      break  # exit 0 = unsealed, 2 = sealed; both mean the server answers
+    fi
+    sleep 5
+  done
+
+  # `vault status` exits 2 when sealed, so capture its output instead of piping.
+  VAULT_STATUS=$(vault_exec status 2>/dev/null || true)
+
+  if ! grep -Eq '^Initialized +true' <<<"$VAULT_STATUS"; then
+    echo "(4/7) Initializing Vault (1 key share, lab setup)..."
+    mkdir -p "$(dirname "$VAULT_INIT_FILE")"
+    (umask 077; vault_exec operator init -key-shares=1 -key-threshold=1 > "$VAULT_INIT_FILE")
+    echo "      Unseal key and root token saved to: $VAULT_INIT_FILE"
+    VAULT_STATUS=$(vault_exec status 2>/dev/null || true)
+  fi
+
+  if grep -Eq '^Sealed +true' <<<"$VAULT_STATUS"; then
+    if [[ ! -f "$VAULT_INIT_FILE" ]]; then
+      echo "Error: Vault is sealed and $VAULT_INIT_FILE was not found; unseal it manually." >&2
+      exit 1
+    fi
+    echo "(4/7) Unsealing Vault..."
+    UNSEAL_KEY=$(awk '/^Unseal Key 1:/ {print $NF}' "$VAULT_INIT_FILE")
+    vault_exec operator unseal "$UNSEAL_KEY" >/dev/null
+  fi
+
+  kubectl --context "$KUBE_CONTEXT" -n vault wait --for=condition=Ready pod/vault-0 --timeout=2m
+
+  echo
+  echo "(4/7) Vault is available at: http://vault.home.arpa:30080"
+  echo "      Root token: see 'Initial Root Token' in $VAULT_INIT_FILE"
+else
+  echo
+  echo "(4/7) Skipping Vault."
+fi
+
 # Install Argo CD if selected.
 ARGOCD_VALUES="$SCRIPT_DIR/configuration/helm/argocd/values.yaml"
 
