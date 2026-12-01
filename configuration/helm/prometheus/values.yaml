@@ -1,0 +1,29 @@
+server:
+  # Keep metrics for 7 days on an 8Gi PVC (lab sizing).
+  retention: "7d"
+  persistentVolume:
+    enabled: true
+    size: 8Gi
+
+  # Expose Prometheus through the NGINX Ingress Controller.
+  # Reachable at http://prometheus.home.arpa:30080 once the name resolves to
+  # this host (DNS record or an /etc/hosts entry).
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - prometheus.home.arpa
+    path: /
+    pathType: Prefix
+
+# Cluster and node metrics.
+kube-state-metrics:
+  enabled: true
+prometheus-node-exporter:
+  enabled: true
+
+# Not needed for the lab: no alert routing, no push-based jobs.
+alertmanager:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
