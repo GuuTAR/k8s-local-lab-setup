@@ -1,0 +1,38 @@
+# Applied by setup.sh only when Prometheus is installed in the cluster.
+
+# Default data source pointing at the in-cluster Prometheus server.
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        access: proxy
+        url: http://prometheus-server.monitoring.svc.cluster.local
+        isDefault: true
+
+# Starter dashboards from grafana.com, placed in a "Kubernetes" folder.
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: kubernetes
+        orgId: 1
+        folder: Kubernetes
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards/kubernetes
+
+dashboards:
+  kubernetes:
+    node-exporter-full:
+      gnetId: 1860
+      revision: 46
+      datasource: Prometheus
+    kubernetes-cluster-monitoring:
+      gnetId: 315
+      revision: 3
+      datasource: Prometheus

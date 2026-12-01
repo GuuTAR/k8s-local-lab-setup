@@ -1,0 +1,23 @@
+# Admin user is "admin"; the chart generates a random password in the
+# "grafana" secret (key: admin-password).
+adminUser: admin
+
+# Keep dashboards, users and settings across pod restarts.
+persistence:
+  enabled: true
+  size: 1Gi
+
+# Expose Grafana through the NGINX Ingress Controller.
+# Reachable at http://grafana.home.arpa:30080 once the name resolves to this
+# host (DNS record or an /etc/hosts entry).
+ingress:
+  enabled: true
+  ingressClassName: nginx
+  hosts:
+    - grafana.home.arpa
+  path: /
+  pathType: Prefix
+
+grafana.ini:
+  server:
+    root_url: http://grafana.home.arpa:30080
