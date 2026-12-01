@@ -282,4 +282,43 @@ else
   echo "(6/7) Skipping Prometheus."
 fi
 
+# Install Grafana if selected.
+GRAFANA_VALUES="$SCRIPT_DIR/configuration/helm/grafana/values.yaml"
+GRAFANA_PROMETHEUS_VALUES="$SCRIPT_DIR/configuration/helm/grafana/prometheus-datasource.yaml"
+
+if [[ "$INSTALL_GRAFANA" == "yes" ]]; then
+  echo
+  echo "(7/7) Creating namespace 'monitoring'..."
+  kubectl --context "$KUBE_CONTEXT" create namespace monitoring \
+    --dry-run=client -o yaml | kubectl --context "$KUBE_CONTEXT" apply -f -
+
+  GRAFANA_VALUES_ARGS=(--values "$GRAFANA_VALUES")
+  # Wire up the Prometheus data source and dashboards if Prometheus is in the
+  # cluster (installed in this run or an earlier one).
+  if kubectl --context "$KUBE_CONTEXT" -n monitoring get service prometheus-server >/dev/null 2>&1; then
+    echo "(7/7) Prometheus found: adding data source and dashboards."
+    GRAFANA_VALUES_ARGS+=(--values "$GRAFANA_PROMETHEUS_VALUES")
+  fi
+
+  echo
+  echo "(7/7) Installing Grafana..."
+  helm upgrade --install grafana grafana \
+    --repo https://grafana-community.github.io/helm-charts \
+    --kube-context "$KUBE_CONTEXT" \
+    --namespace monitoring \
+    --version 14.7.0 \
+    "${GRAFANA_VALUES_ARGS[@]}" \
+    --wait \
+    --timeout 10m
+
+  echo
+  echo "(7/7) Grafana is available at: http://grafana.home.arpa:30080"
+  echo "      Username: admin"
+  echo "      Get the password with:"
+  echo "      kubectl --context $KUBE_CONTEXT -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo"
+else
+  echo
+  echo "(7/7) Skipping Grafana."
+fi
+
 echo "Kubernetes Cluster setup successfully!"
